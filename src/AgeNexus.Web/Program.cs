@@ -8,6 +8,7 @@ using AgeNexus.Web.Components;
 using AgeNexus.Web.Competition;
 using AgeNexus.Web.Identity;
 using AgeNexus.Web.Clans;
+using AgeNexus.Web.Reports;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
@@ -15,6 +16,9 @@ builder.Logging.AddSimpleConsole(options => options.TimestampFormat = "HH:mm:ss 
 
 builder.Services.AddAgeNexusApplication();
 builder.Services.AddAgeNexusInfrastructure(builder.Configuration);
+builder.Services.AddHttpClient("AnnualReports", client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddSingleton<AnnualReportStore>();
+builder.Services.AddSingleton<AnnualReportGenerator>();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<AuthenticationStateProvider, HttpContextAuthenticationStateProvider>();
@@ -164,6 +168,7 @@ app.MapGet("/health/database", async (AgeNexusDbContext database, CancellationTo
 app.MapAgeNexusAccountEndpoints();
 app.MapAgeNexusClanEndpoints();
 app.MapAgeNexusMatchEndpoints();
+app.MapAnnualReports();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 app.Run();

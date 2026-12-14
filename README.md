@@ -33,3 +33,13 @@ A página pública `/pontuacao`, acessível pelos rankings e pelo menu (em **Mai
 ### Conquistas
 
 O painel inicial apresenta um feed paginado dos desbloqueios mais recentes. Cada perfil público mostra as 50 conquistas, filtros por categoria, progresso das metas bloqueadas e a data das já conquistadas. O cálculo é reconstruído a partir das estatísticas confirmadas de partidas validadas; portanto, o histórico anterior à funcionalidade também conta, enquanto envios pendentes não alteram o progresso.
+# Relatório anual
+
+Em **Comunidade → Relatório anual**, qualquer usuário autenticado pode gerar o PDF do
+ano corrente (horário de Fortaleza), com as partidas validadas e os cinco rankings
+acumulados da plataforma. Uma nova emissão substitui o PDF desse ano; baixar a
+última versão não recalcula as consultas nem gera outro arquivo.
+
+O contêiner inclui Python, ReportLab e as fontes DejaVu. A primeira geração cria
+o bucket privado `annual-reports` no Supabase Storage usando a configuração
+`Supabase__Url` e `Supabase__ServiceRoleKey` já usada pela aplicação.
