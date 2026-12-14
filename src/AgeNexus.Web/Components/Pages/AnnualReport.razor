@@ -1,4 +1,5 @@
 @page "/relatorio-anual"
+@inject AgeNexus.Web.Reports.AnnualReportStore ReportStore
 
 <PageTitle>Relatório anual · Age Nexus</PageTitle>
 
@@ -14,7 +15,12 @@
         <div>
             <h2>Edição @Year</h2>
             <p>O relatório inclui as partidas desde 1º de janeiro. Os rankings mostram a classificação acumulada, sem recalcular o Elo só com as partidas do ano.</p>
+            <p>Os recordes gerais mostram apenas o líder e a marca de cada categoria de recorde.</p>
             <p>Uma nova emissão substitui a versão disponível para este ano.</p>
+            @if (!ReportStore.IsConfigured)
+            {
+                <p>A última versão fica disponível até o servidor reiniciar. Guarde o PDF baixado.</p>
+            }
             @if (Status == "indisponivel")
             {
                 <p role="alert">Não foi possível acessar o relatório agora. Tente novamente mais tarde.</p>

@@ -16,17 +16,26 @@ MODES = dict(Standard="Padrão", Conquest="Conquista", Regicide="Regicídio",
              DefendTheWonder="Defender a Maravilha", CaptureTheRelic="Capturar a Relíquia",
              SuddenDeath="Morte Súbita", DeathMatch="Combate Mortal",
              EmpireWars="Guerras de Impérios", BattleRoyale="Battle Royale")
-RESULTS = dict(Victory="Vitória", Defeat="Derrota", Draw="Empate")
+SHORT_RESULTS = dict(Victory="V", Defeat="D", Draw="E")
 INK = colors.HexColor("#173930")
 GOLD = colors.HexColor("#C99A48")
+
+
+def record_value(value, kind):
+    if kind == "Duration":
+        hours, remainder = divmod(int(value), 3600)
+        minutes, seconds = divmod(remainder, 60)
+        return f"{hours:02}:{minutes:02}:{seconds:02}"
+    formatted = f"{value:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+    return formatted + "%" if kind == "Percentage" else formatted
 
 
 def render(data, output):
     for name, file in [("Text", "DejaVuSans.ttf"), ("Heading", "DejaVuSans-Bold.ttf")]:
         pdfmetrics.registerFont(TTFont(name, "/usr/share/fonts/truetype/dejavu/" + file))
     normal = ParagraphStyle("normal", fontName="Text", fontSize=9, leading=13, textColor=INK)
-    small = ParagraphStyle("small", parent=normal, fontSize=8, leading=11)
-    title = ParagraphStyle("title", parent=normal, fontName="Heading", fontSize=25, leading=31)
+    small = ParagraphStyle("small", parent=normal, fontSize=8, leading=10)
+    title = ParagraphStyle("title", parent=normal, fontName="Heading", fontSize=22, leading=27)
     heading = ParagraphStyle("heading", parent=normal, fontName="Heading",
                              fontSize=14, leading=19, spaceBefore=15, spaceAfter=6,
                              keepWithNext=True)
@@ -45,14 +54,14 @@ def render(data, output):
             ("BACKGROUND", (0, 1), (-1, 1), INK),
             ("ROWBACKGROUNDS", (0, 2), (-1, -1), [colors.HexColor("#F5F1E7"), colors.white]),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 3),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
         ]))
         return result
 
     story = [line(f"Relatório anual · {data['Year']}", title),
              line(f"Emissão: {data['Issued']}  |  {len(data['Matches'])} partidas validadas"),
-             Spacer(1, 10), line("Rankings na emissão", heading),
+             Spacer(1, 4), line("Rankings na emissão", heading),
              line("Classificação acumulada do AgeNexus, sem recorte anual de pontuação.")]
     for board in data["Boards"]:
         if not board["Entries"]:
@@ -70,6 +79,21 @@ def render(data, output):
                                                  score, entry["ValidatedMatches"], last]])
         story.append(table(board["Title"], labels, rows, [33, 215, 80, 65, 102]))
 
+    records = data.get("Records", [])
+    if records:
+        rows = []
+        for record in sorted(records, key=lambda item: (item["Category"], item["IsNegative"], item["Title"])):
+            category = record["Category"] + (" (-)" if record["IsNegative"] else "")
+            rows.append([line(v, small) for v in [
+                category, record["Title"], record["Leader"], record_value(record["Value"], record["Kind"])
+            ]])
+        story.append(Spacer(1, 6))
+        story.append(line("Recordes acumulados na emissão. (-) indica recorde negativo.", small))
+        story.append(table("Recordes gerais", ["Categoria", "Recorde", "Líder", "Marca"],
+                           rows, [80, 200, 147, 68]))
+    else:
+        story.extend([line("Recordes gerais", heading), line("Ainda não há marcas registradas.", small)])
+
     if not data["Matches"]:
         story.append(line("Partidas validadas do ano", heading))
         story.append(line("Ainda não há partidas validadas no ano."))
@@ -78,13 +102,14 @@ def render(data, output):
         for match in data["Matches"]:
             matchup = []
             for team in match["Teams"]:
-                result = RESULTS.get(team["Result"], "Resultado não informado")
-                matchup.append(line(f"Equipe {team['Position']} ({result}): "
-                                    + ", ".join(team["Players"]), small))
-            rows.append([line(match["Date"], small), [
-                line(match["Map"], small), line(MODES.get(match["Mode"], "Outro"), small)], matchup])
+                result = SHORT_RESULTS.get(team["Result"], "-")
+                matchup.append(f"{team['Position']} ({result}): " + ", ".join(team["Players"]))
+            rows.append([line(match["Date"], small),
+                         line(f"{match['Map']} / {MODES.get(match['Mode'], 'Outro')}", small),
+                         line(" | ".join(matchup), small)])
         story.append(table("Partidas validadas do ano",
-                           ["Data e hora", "Mapa / modo", "Equipes e resultado"], rows, [100, 120, 275]))
+                           ["Data e hora", "Mapa / modo", "Equipes: V vitória, D derrota, E empate"],
+                           rows, [93, 108, 294]))
 
     def frame(canvas, doc):
         canvas.setFont("Heading", 9)

@@ -15,13 +15,14 @@ internal static class AnnualReportEndpoints
 
     private static async Task<IResult> GenerateAsync(HttpContext context, IAntiforgery antiforgery,
         AnnualReportGenerator generator, AnnualReportStore store, AgeNexusDbContext database,
-        IRankingQueryService rankings, ILogger<AnnualReportGenerator> logger, CancellationToken token)
+        IRankingQueryService rankings, IGeneralStatisticsQueryService statistics,
+        ILogger<AnnualReportGenerator> logger, CancellationToken token)
     {
         if (!await antiforgery.IsRequestValidAsync(context))
             return Results.BadRequest();
         try
         {
-            var report = await generator.GenerateAsync(database, rankings, store, token);
+            var report = await generator.GenerateAsync(database, rankings, statistics, store, token);
             return report is { } result ? Pdf(context, result.Year, result.Bytes) : Redirect("aguarde");
         }
         catch (Exception exception) when (!token.IsCancellationRequested)

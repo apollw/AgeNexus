@@ -36,10 +36,13 @@ O painel inicial apresenta um feed paginado dos desbloqueios mais recentes. Cada
 # Relatório anual
 
 Em **Comunidade → Relatório anual**, qualquer usuário autenticado pode gerar o PDF do
-ano corrente (horário de Fortaleza), com as partidas validadas e os cinco rankings
-acumulados da plataforma. Uma nova emissão substitui o PDF desse ano; baixar a
+ano corrente (horário de Fortaleza), com o resumo de todas as partidas validadas,
+os cinco rankings acumulados e apenas o líder e a marca de cada recorde geral.
+Uma nova emissão substitui o PDF desse ano; baixar a
 última versão não recalcula as consultas nem gera outro arquivo.
 
 O contêiner inclui Python, ReportLab e as fontes DejaVu. A primeira geração cria
 o bucket privado `annual-reports` no Supabase Storage usando a configuração
 `Supabase__Url` e `Supabase__ServiceRoleKey` já usada pela aplicação.
+Sem essa configuração, ou se o upload falhar, o download da nova emissão
+funciona e a última versão fica em memória até o reinício do processo.

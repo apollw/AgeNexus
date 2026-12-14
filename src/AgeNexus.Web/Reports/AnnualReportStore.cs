@@ -9,6 +9,12 @@ internal sealed class AnnualReportStore(IHttpClientFactory clients, IConfigurati
     private const string Bucket = "annual-reports";
     private readonly SemaphoreSlim setup = new(1, 1);
     private bool ready;
+    private Snapshot? latest;
+
+    public bool IsConfigured =>
+        StorageOrigin() is not null && !string.IsNullOrWhiteSpace(configuration["Supabase:ServiceRoleKey"]);
+
+    public void Remember(int year, byte[] pdf) => Volatile.Write(ref latest, new Snapshot(year, pdf));
 
     public async Task SaveAsync(int year, byte[] pdf, CancellationToken token)
     {
@@ -25,6 +31,11 @@ internal sealed class AnnualReportStore(IHttpClientFactory clients, IConfigurati
 
     public async Task<byte[]?> ReadAsync(int year, CancellationToken token)
     {
+        if (Volatile.Read(ref latest) is { } snapshot && snapshot.Year == year)
+            return snapshot.Pdf;
+        if (!IsConfigured)
+            return null;
+
         using var client = clients.CreateClient("AnnualReports");
         using var request = Request(HttpMethod.Get, $"object/authenticated/{Bucket}/{year}.pdf");
         using var response = await client.SendAsync(request, token);
@@ -76,10 +87,9 @@ internal sealed class AnnualReportStore(IHttpClientFactory clients, IConfigurati
 
     private HttpRequestMessage Request(HttpMethod method, string path)
     {
-        var url = configuration["Supabase:Url"]?.Trim().TrimEnd('/');
+        var origin = StorageOrigin();
         var key = configuration["Supabase:ServiceRoleKey"]?.Trim();
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var origin) ||
-            origin.Scheme != Uri.UriSchemeHttps || string.IsNullOrWhiteSpace(key))
+        if (origin is null || string.IsNullOrWhiteSpace(key))
             throw new InvalidOperationException("O armazenamento de relatórios não está configurado.");
 
         var request = new HttpRequestMessage(method, new Uri(origin, $"storage/v1/{path}"));
@@ -89,4 +99,9 @@ internal sealed class AnnualReportStore(IHttpClientFactory clients, IConfigurati
     }
 
     private sealed record StorageError(string? StatusCode);
+    private sealed record Snapshot(int Year, byte[] Pdf);
+
+    private Uri? StorageOrigin() =>
+        Uri.TryCreate(configuration["Supabase:Url"]?.Trim().TrimEnd('/'), UriKind.Absolute, out var uri) &&
+        uri.Scheme == Uri.UriSchemeHttps ? uri : null;
 }

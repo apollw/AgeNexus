@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AgeNexus.Web.Reports;
 
-internal sealed class AnnualReportGenerator(IConfiguration configuration)
+internal sealed class AnnualReportGenerator(IConfiguration configuration, ILogger<AnnualReportGenerator> logger)
 {
     private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("America/Fortaleza");
     private readonly SemaphoreSlim gate = new(1, 1);
@@ -16,7 +16,8 @@ internal sealed class AnnualReportGenerator(IConfiguration configuration)
     public static DateTimeOffset LocalTime(DateTimeOffset instant) => TimeZoneInfo.ConvertTime(instant, Zone);
 
     public async Task<(int Year, byte[] Bytes)?> GenerateAsync(
-        AgeNexusDbContext database, IRankingQueryService rankings, AnnualReportStore store, CancellationToken token)
+        AgeNexusDbContext database, IRankingQueryService rankings, IGeneralStatisticsQueryService statistics,
+        AnnualReportStore store, CancellationToken token)
     {
         if (!await gate.WaitAsync(0, token))
             return null;
@@ -71,11 +72,19 @@ internal sealed class AnnualReportGenerator(IConfiguration configuration)
                 }).ToArray();
 
             var dashboard = await rankings.GetDashboardAsync(limit: 500, cancellationToken: ct);
+            var records = await statistics.GetAsync(leadersPerBoard: 1, cancellationToken: ct);
             var payload = new
             {
                 local.Year,
                 Issued = local.ToString("dd/MM/yyyy HH:mm zzz"),
                 Matches = matches,
+                Records = records.Boards
+                    .Where(board => board.Entries.Count > 0)
+                    .Select(board => new
+                    {
+                        board.Category, board.Title, board.IsNegative, Kind = board.ValueKind.ToString(),
+                        Leader = board.Entries.First().DisplayName, board.Entries.First().Value
+                    }),
                 Boards = new[]
                 {
                     Board("Geral competitivo", dashboard.GeneralCompetitive),
@@ -86,7 +95,19 @@ internal sealed class AnnualReportGenerator(IConfiguration configuration)
                 }
             };
             var bytes = await RenderAsync(payload, ct);
-            await store.SaveAsync(local.Year, bytes, ct);
+            token.ThrowIfCancellationRequested();
+            store.Remember(local.Year, bytes);
+            if (store.IsConfigured)
+            {
+                try
+                {
+                    await store.SaveAsync(local.Year, bytes, ct);
+                }
+                catch (Exception exception) when (!token.IsCancellationRequested)
+                {
+                    logger.LogWarning(exception, "PDF gerado; não foi possível salvar a cópia no Supabase.");
+                }
+            }
             return (local.Year, bytes);
         }
         finally
