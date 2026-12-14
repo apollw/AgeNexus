@@ -3,6 +3,7 @@
     <UserSecretsId>age-nexus-development-8d173e22</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <None Update="Reports/annual_report.py" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="..\AgeNexus.Application\AgeNexus.Application.csproj" />
     <ProjectReference Include="..\AgeNexus.Infrastructure\AgeNexus.Infrastructure.csproj" />
   </ItemGroup>
@@ -13,4 +14,3 @@
     </PackageReference>
   </ItemGroup>
 </Project>
-

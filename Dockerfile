@@ -15,7 +15,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:8.0-bookworm-slim AS final
 ARG AGEXTRACTOR_COMMIT=dd447cc5722439810bc027deaf74ad55d97b008a
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl python3 python3-venv tesseract-ocr \
+    && apt-get install -y --no-install-recommends ca-certificates curl fonts-dejavu-core python3 python3-reportlab python3-venv tesseract-ocr \
     && rm -rf /var/lib/apt/lists/* \
     && python3 -m venv /opt/agextractor-venv \
     && mkdir -p /opt/agextractor \

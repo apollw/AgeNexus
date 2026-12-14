@@ -1,0 +1,47 @@
+@page "/relatorio-anual"
+
+<PageTitle>Relatório anual · Age Nexus</PageTitle>
+
+<section class="page-heading compact-heading">
+    <div>
+        <span class="eyebrow">Crônicas do Nexus</span>
+        <h1>Relatório anual</h1>
+        <p>Partidas validadas de @Year e a classificação oficial na data da emissão, em PDF.</p>
+    </div>
+</section>
+<section class="panel">
+    <header class="panel-header">
+        <div>
+            <h2>Edição @Year</h2>
+            <p>O relatório inclui as partidas desde 1º de janeiro. Os rankings mostram a classificação acumulada, sem recalcular o Elo só com as partidas do ano.</p>
+            <p>Uma nova emissão substitui a versão disponível para este ano.</p>
+            @if (Status == "indisponivel")
+            {
+                <p role="alert">Não foi possível acessar o relatório agora. Tente novamente mais tarde.</p>
+            }
+            else if (Status == "sem-relatorio")
+            {
+                <p role="status">Ainda não há um relatório disponível para este ano.</p>
+            }
+            else if (Status == "aguarde")
+            {
+                <p role="status">Uma emissão está em andamento ou acabou de ser feita. Baixe a última versão ou tente novamente em um minuto.</p>
+            }
+            <AuthorizeView>
+                <Authorized>
+                    <form method="post" action="/relatorio-anual/gerar">
+                        <AntiforgeryToken />
+                        <button class="button button-primary" type="submit">Gerar PDF</button>
+                        <a class="button button-secondary" href="/relatorio-anual/pdf" data-enhance-nav="false">Baixar última versão</a>
+                    </form>
+                </Authorized>
+                <NotAuthorized><p>Entre na sua conta para gerar ou baixar o relatório.</p></NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </header>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "status")] public string? Status { get; set; }
+    private int Year => AgeNexus.Web.Reports.AnnualReportGenerator.LocalTime(DateTimeOffset.UtcNow).Year;
+}
